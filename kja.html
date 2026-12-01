@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#071629">
+<!-- 이미 어두운 페이지임을 알려 삼성 인터넷/크롬의 '강제 다크 모드' 색 변환을 막음 -->
+<meta name="color-scheme" content="dark">
+<title>크리스마스 겨울밤</title>
+<!-- 브라우저마다 다른 기본 글꼴 대신 동일한 웹폰트 사용 (오프라인이면 기기 글꼴로 대체) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;800;900&family=Noto+Serif:wght@400&display=swap" rel="stylesheet">
+<style>
+  /*
+   * 구형 브라우저 호환 메모
+   * - clamp()/min()/env() 앞에는 항상 일반 px 값을 먼저 적어 둠 (모르는 값이면 앞의 값 사용)
+   * - transform/animation 은 -webkit- 접두사 병행
+   * - flex gap 대신 inline-block + margin
+   */
+  :root { color-scheme: dark; }
+  * { -webkit-box-sizing: border-box; box-sizing: border-box; }
+  html {
+    -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; text-size-adjust: 100%;
+  }
+  html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+  body {
+    font-family: "Noto Sans KR", "Malgun Gothic", sans-serif;
+    color: #fff;
+    background: #071629;
+    -webkit-tap-highlight-color: rgba(0,0,0,0);
+    -webkit-user-select: none; user-select: none;
+    -ms-touch-action: manipulation; touch-action: manipulation;
+  }
+  canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: block; }
+  .vignette {
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none;
+    background: -webkit-radial-gradient(50% 45%, ellipse cover, rgba(0,7,18,0) 35%, rgba(0,7,18,.42) 100%);
+    background: radial-gradient(ellipse at 50% 45%, rgba(0,7,18,0) 35%, rgba(0,7,18,.42) 100%);
+  }
+  .greeting {
+    position: fixed; top: 33%; left: 50%;
+    -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%);
+    width: 92%; max-width: 760px; text-align: center; pointer-events: none;
+    text-shadow: 0 3px 18px rgba(0,0,0,.45);
+    -webkit-animation: appear 2s ease both; animation: appear 2s ease both;
+  }
+  .greeting .small {
+    font-size: 11px; font-size: clamp(10px, 1.2vw, 14px); letter-spacing: .48em;
+    color: #d8e9f5; opacity: .9; margin-bottom: 12px;
+  }
+  .greeting h1 {
+    margin: 0; font-family: "Noto Serif", Georgia, "Times New Roman", serif;
+    font-weight: 400; font-size: 38px; font-size: clamp(35px, 6.5vw, 76px);
+    letter-spacing: .07em; color: #fff7e7;
+  }
+  .greeting p {
+    margin: 12px 0 0; font-size: 12px; font-size: clamp(11px, 1.5vw, 16px);
+    letter-spacing: .22em; color: #d5e6ef;
+  }
+  .controls {
+    position: fixed; z-index: 4;
+    left: 22px; right: 22px; bottom: 20px;
+    right: calc(22px + env(safe-area-inset-right, 0px));
+    bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    text-align: right; font-size: 0; /* inline-block 사이 공백 제거 */
+    pointer-events: none;
+  }
+  button {
+    display: inline-block; vertical-align: bottom;
+    margin: 6px 0 0 8px; pointer-events: auto;
+    -webkit-appearance: none; -moz-appearance: none; appearance: none;
+    font-family: inherit; line-height: 1.2; white-space: nowrap;
+    border: 1px solid rgba(255,255,255,.55); color: #24130a;
+    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+    -webkit-border-radius: 999px; border-radius: 999px;
+    padding: 10px 15px; font-size: 12px; font-weight: 800;
+    cursor: pointer;
+    -webkit-transition: -webkit-transform .2s, box-shadow .2s; transition: transform .2s, box-shadow .2s;
+    -webkit-box-shadow: 0 3px 14px rgba(0,0,0,.24); box-shadow: 0 3px 14px rgba(0,0,0,.24);
+  }
+  @media (hover: hover) {
+    button:hover { -webkit-transform: translateY(-2px); transform: translateY(-2px); }
+  }
+  button:active { opacity: .85; }
+  #snowBtn { background: #ffd94a; background: -webkit-linear-gradient(-45deg, #fff27a, #ffc928); background: linear-gradient(135deg, #fff27a, #ffc928); }
+  #musicBtn { background: #ec4a52; background: -webkit-linear-gradient(-45deg, #ff7777, #e52535); background: linear-gradient(135deg, #ff7777, #e52535); color: #fff; }
+  .love-message {
+    position: fixed; z-index: 3; left: 3%; top: 72%; width: 94%;
+    -webkit-transform: translateY(-50%); transform: translateY(-50%);
+    text-align: center; pointer-events: none;
+    color: #fff0a6; font-weight: 900;
+    font-size: 30px; font-size: clamp(27px, 5.2vw, 66px);
+    letter-spacing: .04em; line-height: 1.25;
+    text-shadow: 0 0 10px #ffcf45, 0 0 24px #ff4b3e, 0 4px 8px rgba(0,0,0,.8);
+    -webkit-animation: loveBlink .95s steps(2, start) infinite; animation: loveBlink .95s steps(2, start) infinite;
+    display: none;
+  }
+  .love-message.visible { display: block; }
+  @-webkit-keyframes loveBlink { 50% { opacity: .12; } }
+  @keyframes loveBlink { 50% { opacity: .12; } }
+  .hint {
+    position: fixed; left: 22px; bottom: 25px; color: rgba(230,242,250,.68);
+    font-size: 11px; letter-spacing: .08em; pointer-events: none;
+  }
+  @-webkit-keyframes appear {
+    from { opacity: 0; -webkit-transform: translate(-50%, -50%) translateY(12px); }
+    to   { opacity: 1; -webkit-transform: translate(-50%, -50%); }
+  }
+  @keyframes appear {
+    from { opacity: 0; -webkit-transform: translate(-50%, -50%) translateY(12px); transform: translate(-50%, -50%) translateY(12px); }
+    to   { opacity: 1; -webkit-transform: translate(-50%, -50%); transform: translate(-50%, -50%); }
+  }
+  @media (max-width: 600px) {
+    .greeting { top: 33%; }
+    .hint { display: none; }
+    /* 폰 폭에서 버튼이 한 줄에 안 들어가면 다음 줄로 넘어가고 가운데 정렬 */
+    .controls {
+      left: 10px; right: 10px; bottom: 12px;
+      left: calc(10px + env(safe-area-inset-left, 0px));
+      right: calc(10px + env(safe-area-inset-right, 0px));
+      bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+      text-align: center;
+    }
+    button { margin: 6px 3px 0; padding: 9px 11px; font-size: 11.5px; }
+  }
+  @media (max-width: 330px) {
+    button { padding: 8px 9px; font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-label="눈 내리는 크리스마스 겨울밤 애니메이션"></canvas>
+<div class="vignette"></div>
+<header class="greeting">
+  <div class="small">A LITTLE WINTER MAGIC</div>
+  <h1>Merry Christmas</h1>
+  <p>반짝이는 겨울밤, 따뜻한 행복이 가득하길</p>
+</header>
+<div class="hint">화면을 클릭하면 작은 별빛이 반짝입니다</div>
+<div class="love-message visible" id="loveMessage">♡♡ 김정아, 내년에도 사랑한다 ♡♡</div>
+<div class="controls">
+  <button id="snowBtn" type="button">눈 내림: 켜짐</button><button id="musicBtn" type="button">♫ 겨울 분위기음: 끔</button>
+</div>
+<script>
+/* 구형 안드로이드 브라우저에서도 동작하도록 ES5 문법만 사용 (화살표 함수·템플릿 문자열·let/const 없음) */
+(function () {
+  'use strict';
+  var canvas = document.getElementById('scene');
+  if (!canvas.getContext) return; // 캔버스 미지원 브라우저: 글자와 배경색만 표시
+  var ctx = canvas.getContext('2d');
+  var snowBtn = document.getElementById('snowBtn');
+  var musicBtn = document.getElementById('musicBtn');
+  var PI2 = Math.PI * 2;
+
+  var snowOn = true, audioOn = false, audioCtx = null, master = null;
+  var w = 0, h = 0, dpr = 0;
+  var flakes = [], sparkles = [], lights = [];
+
+  // ---- 시간 / 애니메이션 프레임 (구형 브라우저 대비) ----
+  var perf = window.performance;
+  var now = (perf && perf.now) ? function () { return perf.now(); } : function () { return new Date().getTime(); };
+  var rafFn = window.requestAnimationFrame || window.webkitRequestAnimationFrame || window.mozRequestAnimationFrame;
+  var raf = rafFn ? function (cb) { return rafFn.call(window, cb); } : function (cb) { return setTimeout(cb, 16); };
+  var startTime = now();
+
+  // ---- 품질 단계: 느린 폰이면 자동으로 낮춤 ----
+  var QUALITY = [
+    { div: 1500, min: 420, max: 1100, dpr: 2,   shadow: true,  glow: true  }, // 최신 폰 (원래 품질)
+    { div: 2600, min: 220, max: 500,  dpr: 1.5, shadow: false, glow: true  }, // 중간
+    { div: 4200, min: 110, max: 260,  dpr: 1,   shadow: false, glow: false }  // 오래된 폰
+  ];
+  var level = 0;
+  var cores = navigator.hardwareConcurrency || 0, mem = navigator.deviceMemory || 0;
+  if ((cores && cores <= 4) || (mem && mem <= 2)) level = 1;
+  if (!window.requestAnimationFrame || !ctx.ellipse) level = 2; // 브라우저 자체가 아주 오래됨
+  function Q() { return QUALITY[level]; }
+
+  function flakeCount() {
+    var q = Q();
+    return Math.min(q.max, Math.max(q.min, Math.floor(w * h / q.div)));
+  }
+
+  var ALPHAS = [0.34, 0.52, 0.7, 0.9]; // 눈송이 투명도를 4단계로 묶어 한 번에 그림(속도 향상)
+  function makeFlake(randomY) {
+    return {
+      x: Math.random() * w, y: randomY ? Math.random() * h : h + 10,
+      r: Math.random() * 3.1 + 0.6, speed: Math.random() * 1.35 + 0.45,
+      drift: Math.random() * 1.0 + 0.2, phase: Math.random() * 6.28,
+      b: Math.floor(Math.random() * 4)
+    };
+  }
+
+  function resize() {
+    // 실제 화면에 배치된 캔버스 크기 기준 (주소창/툴바 차이에 영향 덜 받음)
+    var nw = Math.round(canvas.clientWidth || window.innerWidth || document.documentElement.clientWidth);
+    var nh = Math.round(canvas.clientHeight || window.innerHeight || document.documentElement.clientHeight);
+    var ndpr = Math.min(window.devicePixelRatio || 1, Q().dpr);
+    if (!nw || !nh) return;
+    if (nw === w && nh === h && ndpr === dpr) return;
+    var first = !w, sx = first ? 1 : nw / w, sy = first ? 1 : nh / h, i;
+    w = nw; h = nh; dpr = ndpr;
+    canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    if (!first) {
+      // 주소창이 숨겨지거나 나타날 때 전부 리셋하지 않고 위치만 비율 조정
+      for (i = 0; i < flakes.length; i++) { flakes[i].x *= sx; flakes[i].y *= sy; }
+      for (i = 0; i < sparkles.length; i++) { sparkles[i].x *= sx; sparkles[i].y *= sy; }
+      for (i = 0; i < lights.length; i++) { lights[i].x *= sx; lights[i].y *= sy; }
+      var n = flakeCount();
+      while (flakes.length < n) flakes.push(makeFlake(true));
+      if (flakes.length > n) flakes.length = n;
+      return;
+    }
+
+    flakes = [];
+    var fc = flakeCount();
+    for (i = 0; i < fc; i++) flakes.push(makeFlake(true));
+    sparkles = [];
+    for (i = 0; i < 75; i++) {
+      sparkles.push({ x: Math.random() * w, y: Math.random() * h * 0.72,
+        r: Math.random() * 1.5 + 0.3, phase: Math.random() * PI2 });
+    }
+    lights = [];
+    var count = 42, hues = ['#ff7777', '#ffd879', '#8db9ff', '#7ee0bd', '#fff0c2'];
+    for (i = 0; i < count; i++) {
+      var t = (i + 0.5) / count;
+      var y = h * 0.79 - t * h * 0.43;
+      var half = (1 - t) * Math.min(w * 0.17, 180);
+      lights.push({ x: w * 0.5 + (Math.random() * 2 - 1) * half, y: y + (Math.random() - 0.5) * 12,
+        color: hues[i % 5], phase: Math.random() * 6.28, size: 2 + Math.random() * 2 });
+    }
+  }
+
+  function setShadow(blur, color) {
+    if (!Q().shadow) return;
+    ctx.shadowBlur = blur; ctx.shadowColor = color;
+  }
+  function clearShadow() { ctx.shadowBlur = 0; }
+
+  // ctx.ellipse 가 없는 구형 브라우저용 대체
+  function ellipse(x, y, rx, ry, rot) {
+    if (ctx.ellipse) { ctx.ellipse(x, y, rx, ry, rot, 0, PI2); return; }
+    ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(rx, ry);
+    ctx.arc(0, 0, 1, 0, PI2); ctx.restore();
+  }
+
+  function rgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  // shadowBlur 대신 그라디언트로 빛 번짐 (오래된 폰에서는 단순한 원 두 개)
+  function roundedGlow(x, y, r, hex, blur, alpha) {
+    if (alpha === undefined) alpha = 1;
+    if (!(r > 0)) return;
+    var R = r + blur;
+    if (!Q().glow) {
+      ctx.fillStyle = rgba(hex, alpha * 0.25);
+      ctx.beginPath(); ctx.arc(x, y, r + blur * 0.45, 0, PI2); ctx.fill();
+      ctx.fillStyle = rgba(hex, alpha);
+      ctx.beginPath(); ctx.arc(x, y, r, 0, PI2); ctx.fill();
+      return;
+    }
+    var k = r / R;
+    var g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, rgba(hex, alpha)); g.addColorStop(k, rgba(hex, alpha));
+    g.addColorStop(k + (1 - k) * 0.3, rgba(hex, alpha * 0.35)); g.addColorStop(1, rgba(hex, 0));
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, PI2); ctx.fill();
+  }
+
+  function background(time) {
+    var g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#061326'); g.addColorStop(0.48, '#102b45'); g.addColorStop(1, '#31536a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    // 은은한 오로라
+    ctx.save(); ctx.globalAlpha = Q().shadow ? 0.13 : 0.1;
+    var step = level === 2 ? 45 : 30;
+    for (var i = 0; i < 3; i++) {
+      ctx.beginPath();
+      var y = h * (0.23 + i * 0.055);
+      ctx.moveTo(-30, y);
+      for (var x = 0; x <= w + 40; x += step) ctx.lineTo(x, y + Math.sin(x * 0.004 + time * 0.00025 + i * 2) * 30);
+      var col = i % 2 ? '#6cc9b5' : '#7d9ce8';
+      ctx.strokeStyle = col; ctx.lineWidth = 22;
+      setShadow(35, col);
+      ctx.stroke();
+    }
+    ctx.restore();
+    // 달
+    var mx = w * 0.79, my = h * 0.2, mr = Math.min(w, h) * 0.045;
+    roundedGlow(mx, my, mr, '#ffefc7', 38, 0.13);
+    var moon = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.35, 1, mx, my, mr);
+    moon.addColorStop(0, '#fff9e9'); moon.addColorStop(1, '#d8dfdf');
+    ctx.fillStyle = moon; ctx.beginPath(); ctx.arc(mx, my, mr, 0, PI2); ctx.fill();
+    // 별
+    ctx.fillStyle = '#eaf5ff';
+    for (var j = 0; j < sparkles.length; j++) {
+      var s = sparkles[j];
+      ctx.globalAlpha = 0.25 + 0.65 * (0.5 + 0.5 * Math.sin(time * 0.0015 + s.phase));
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, PI2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function tree(time) {
+    var cx = w * 0.5, base = h * 0.86, scale = Math.min(w / 900, h / 650, 1.12);
+    var th = Math.min(h * 0.51, 360) * scale, tw = th * 0.68, i;
+    // 나무 그림자와 줄기
+    ctx.fillStyle = 'rgba(0,8,14,.24)'; ctx.beginPath(); ellipse(cx, base + 5, tw * 0.72, 12, 0); ctx.fill();
+    ctx.fillStyle = '#70452f'; ctx.fillRect(cx - 9 * scale, base - 34 * scale, 18 * scale, 38 * scale);
+    // 겹겹이 쌓인 가지
+    for (i = 0; i < 5; i++) {
+      var top = base - th + i * th * 0.145;
+      var bottom = base - th * 0.03 + i * th * 0.145;
+      var half = tw * (0.12 + i * 0.19);
+      var grad = ctx.createLinearGradient(cx - half, top, cx + half, bottom);
+      grad.addColorStop(0, '#174d43'); grad.addColorStop(0.5, '#0d3d37'); grad.addColorStop(1, '#082b2c');
+      ctx.fillStyle = grad; ctx.beginPath();
+      ctx.moveTo(cx, top); ctx.quadraticCurveTo(cx - half * 0.42, top + th * 0.12, cx - half, bottom);
+      ctx.quadraticCurveTo(cx, bottom + th * 0.035, cx + half, bottom);
+      ctx.quadraticCurveTo(cx + half * 0.42, top + th * 0.12, cx, top); ctx.fill();
+      ctx.strokeStyle = 'rgba(150,207,183,.17)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(cx - half * 0.72, bottom - th * 0.025);
+      ctx.quadraticCurveTo(cx, bottom + th * 0.01, cx + half * 0.72, bottom - th * 0.025); ctx.stroke();
+    }
+    // 트리 꼭대기 별
+    var sy = base - th - 10 * scale;
+    ctx.save(); ctx.translate(cx, sy); ctx.rotate(time * 0.00018);
+    ctx.fillStyle = '#ffe7a0';
+    if (Q().shadow) setShadow(24, '#ffe7a0');
+    else { ctx.globalAlpha = 0.18; ctx.beginPath(); ctx.arc(0, 0, 26 * scale, 0, PI2); ctx.fill(); ctx.globalAlpha = 1; }
+    ctx.beginPath();
+    for (i = 0; i < 10; i++) {
+      var a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 8 : 19;
+      ctx.lineTo(Math.cos(a) * r * scale, Math.sin(a) * r * scale);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+    // 전구
+    for (i = 0; i < lights.length; i++) {
+      var l = lights[i];
+      var x = cx + (l.x - w * 0.5) * scale, y = base - th * 0.03 - (base - l.y) * scale;
+      var pulse = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(time * 0.003 + l.phase));
+      roundedGlow(x, y, l.size * scale * pulse, l.color, 10 * scale);
+    }
+    // 선물 상자
+    gift(cx - tw * 0.64, base + 3, 38 * scale, 29 * scale, '#9d3442', '#e9c77c');
+    gift(cx + tw * 0.37, base + 5, 47 * scale, 34 * scale, '#244f75', '#e8d39b');
+    gift(cx - tw * 0.1, base + 10, 30 * scale, 24 * scale, '#b58a45', '#fff0c2');
+  }
+
+  function gift(x, y, ww, hh, color, ribbon) {
+    ctx.fillStyle = color; ctx.fillRect(x - ww / 2, y - hh, ww, hh);
+    ctx.fillStyle = ribbon; ctx.fillRect(x - ww * 0.07, y - hh, ww * 0.14, hh);
+    ctx.fillRect(x - ww / 2, y - hh * 0.72, ww, hh * 0.13);
+    ctx.strokeStyle = ribbon; ctx.lineWidth = 2; ctx.beginPath();
+    ellipse(x - ww * 0.12, y - hh - 4, ww * 0.13, hh * 0.12, -0.4);
+    ellipse(x + ww * 0.12, y - hh - 4, ww * 0.13, hh * 0.12, 0.4); ctx.stroke();
+  }
+
+  function village() {
+    var ground = h * 0.88, x;
+    // 먼 산
+    ctx.fillStyle = '#19384a'; ctx.beginPath(); ctx.moveTo(0, ground);
+    for (x = 0; x <= w + 100; x += 100) ctx.lineTo(x, ground - 35 - Math.sin(x * 0.008) * 20);
+    ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+    // 집 두 채
+    var houses = [[w * 0.13, ground - 12, 0.78], [w * 0.84, ground - 8, 1]];
+    for (var i = 0; i < houses.length; i++) {
+      var hx = houses[i][0], hy = houses[i][1], s = houses[i][2];
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(s, s);
+      ctx.fillStyle = '#172d3a'; ctx.fillRect(-43, -52, 86, 55);
+      ctx.fillStyle = '#263f4d'; ctx.beginPath(); ctx.moveTo(-53, -50); ctx.lineTo(0, -92); ctx.lineTo(53, -50); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#e6edf0'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-53, -50); ctx.lineTo(0, -92); ctx.lineTo(53, -50); ctx.stroke();
+      if (!Q().shadow) { // 창문 불빛 번짐 대체
+        ctx.fillStyle = 'rgba(245,202,121,.18)'; ctx.fillRect(-33, -41, 23, 27); ctx.fillRect(10, -41, 23, 27);
+      }
+      ctx.fillStyle = '#f5ca79'; setShadow(15, '#f5ca79');
+      ctx.fillRect(-29, -37, 15, 19); ctx.fillRect(14, -37, 15, 19); clearShadow();
+      ctx.fillStyle = '#101f2c'; ctx.fillRect(-7, -31, 15, 34);
+      ctx.restore();
+    }
+    // 눈 언덕
+    var snow = ctx.createLinearGradient(0, ground - 20, 0, h);
+    snow.addColorStop(0, '#dcebf0'); snow.addColorStop(1, '#91b1c2');
+    ctx.fillStyle = snow; ctx.beginPath(); ctx.moveTo(0, ground + 5);
+    ctx.quadraticCurveTo(w * 0.25, ground - 18, w * 0.5, ground + 4);
+    ctx.quadraticCurveTo(w * 0.78, ground + 22, w, ground - 5); ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
+  }
+
+  function drawSnow(dt, time) {
+    if (!snowOn) return;
+    var i, f;
+    for (i = 0; i < flakes.length; i++) {
+      f = flakes[i];
+      f.y += f.speed * dt * 0.055;
+      f.x += Math.sin(time * 0.0007 + f.phase) * f.drift * dt * 0.025;
+      if (f.y > h + 5) { f.y = -5; f.x = Math.random() * w; }
+      if (f.x < -5) f.x = w + 5;
+      if (f.x > w + 5) f.x = -5;
+    }
+    // 투명도 단계별로 한 경로에 모아 fill 4번만 호출
+    ctx.fillStyle = '#fff';
+    for (var b = 0; b < 4; b++) {
+      ctx.globalAlpha = ALPHAS[b];
+      ctx.beginPath();
+      for (i = 0; i < flakes.length; i++) {
+        f = flakes[i];
+        if (f.b !== b) continue;
+        ctx.moveTo(f.x + f.r, f.y);
+        ctx.arc(f.x, f.y, f.r, 0, PI2);
+      }
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // ---- 프레임 속도 감시: 계속 느리면 품질 한 단계 낮춤 ----
+  var fpsFrames = 0, fpsTime = 0;
+  function watchSpeed(rawDt) {
+    if (level >= 2 || rawDt > 250) return; // 탭 전환 등으로 생긴 긴 공백은 무시
+    fpsFrames++; fpsTime += rawDt;
+    if (fpsTime < 2000) return;
+    var avg = fpsTime / fpsFrames;
+    fpsFrames = 0; fpsTime = 0;
+    if (avg > 30) { level++; resize(); } // 약 33fps 미만이면 한 단계 낮춤
+  }
+
+  var last = 0;
+  function frame() {
+    var t = now() - startTime;
+    var rawDt = last ? t - last : 16;
+    var dt = Math.min(40, rawDt || 16);
+    last = t;
+    if (!w) resize(); // 처음에 크기가 0으로 잡힌 경우 대비
+    if (w) {
+      background(t); village(); tree(t); drawSnow(dt, t);
+    }
+    watchSpeed(rawDt);
+    raf(frame);
+  }
+
+  // ---- 버튼 ----
+  snowBtn.addEventListener('click', function () {
+    snowOn = !snowOn;
+    snowBtn.textContent = '눈 내림: ' + (snowOn ? '켜짐' : '꺼짐');
+  }, false);
+
+  canvas.addEventListener('click', function (e) {
+    var x = e.clientX, y = e.clientY;
+    for (var i = 0; i < 18; i++) {
+      var a = Math.random() * PI2, r = Math.random() * 65;
+      sparkles.push({ x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, r: Math.random() * 1.8 + 0.5, phase: Math.random() * 6.28 });
+    }
+    if (sparkles.length > 150) sparkles.splice(0, sparkles.length - 150);
+  }, false);
+
+  // 외부 파일 없이 생성하는 잔잔한 벨 소리 (구형 webkitAudioContext 대비)
+  function startSound() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    try { audioCtx = new AC(); } catch (err) { return false; }
+    var mkGain = function () { return audioCtx.createGain ? audioCtx.createGain() : audioCtx.createGainNode(); };
+    master = mkGain(); master.gain.value = 0.045; master.connect(audioCtx.destination);
+    var notes = [523.25, 659.25, 783.99, 659.25, 587.33, 698.46, 880, 698.46];
+    var index = 0;
+    function play() {
+      if (!audioOn) return;
+      var t0 = audioCtx.currentTime, osc = audioCtx.createOscillator(), gain = mkGain();
+      osc.type = 'sine'; osc.frequency.value = notes[index++ % notes.length];
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.22, t0 + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.4);
+      osc.connect(gain); gain.connect(master);
+      if (osc.start) { osc.start(t0); osc.stop(t0 + 1.45); } else { osc.noteOn(t0); osc.noteOff(t0 + 1.45); }
+      setTimeout(play, 720);
+    }
+    play();
+    return true;
+  }
+  musicBtn.addEventListener('click', function () {
+    audioOn = !audioOn;
+    if (audioOn) {
+      if (!audioCtx) {
+        if (!startSound()) { audioOn = false; musicBtn.textContent = '♫ 소리 미지원'; return; }
+      } else if (audioCtx.resume) {
+        audioCtx.resume();
+      }
+      musicBtn.textContent = '♫ 겨울 분위기음: 켜짐';
+    } else {
+      if (audioCtx && audioCtx.suspend) audioCtx.suspend();
+      musicBtn.textContent = '♫ 겨울 분위기음: 끔';
+    }
+  }, false);
+
+  // ---- 화면 크기 변화 ----
+  var resizeQueued = false;
+  function queueResize() {
+    if (resizeQueued) return;
+    resizeQueued = true;
+    raf(function () { resizeQueued = false; resize(); });
+  }
+  window.addEventListener('resize', queueResize, false);
+  window.addEventListener('orientationchange', function () { setTimeout(resize, 300); }, false); // 구형 기기는 회전 후 크기 반영이 늦음
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', queueResize, false);
+
+  resize();
+  raf(frame);
+})();
+</script>
+</body>
+</html>
